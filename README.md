@@ -110,3 +110,22 @@ set -g status-right " ]#(tmux-memory-cpu-load-print)"
 set -g status-right-length 0
 EOF
 ```
+
+## 8. Add custom display resolution (1280x800@90) on wayland
+```sh
+mkcd ~/edid
+# Get edid for current display adapter port (e.g. card1, DP-3)
+/sys/class/drm/card1-DP-3/edid > card1-DP-3_edid.bin
+# Get Custom Resolution Utility (CRU) and add new mode (Timing: Exact) (https://customresolutionutility.net/)
+wget https://customresolutionutility.net/wp-content/uploads/cru-1.5.3.zip
+# Move edited edid to firmware dir
+mkdir /usr/lib/firmware/edid
+cp card1-DP-3_edid_edited.bin /usr/lib/firmware/edid/
+# Add edid line to cmdline (https://wiki.archlinux.org/title/Kernel_mode_setting#Forcing_modes_and_EDID)
+sed -i -r 's/^(GRUB_CMDLINE_LINUX=".*)"$/\1 drm.edid_firmware=DP-3:edid\/card1-DP-3_edid_edited.bin"/' /etc/default/grub
+update-grub
+# Add edid to load on start (https://wiki.archlinux.org/title/Kernel_mode_setting#mkinitcpio)
+sed -i -r 's/^(FILES=\(.*)\)$/\1\/usr\/lib\/firmware\/edid\/card1-DP-3_edid_edited.bin)/' /etc/mkinitcpio.conf
+# (https://wiki.archlinux.org/title/Mkinitcpio#Image_creation_and_activation)
+mkinitcpio -P
+```
