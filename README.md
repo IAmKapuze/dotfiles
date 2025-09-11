@@ -9,38 +9,77 @@ sudo sed -i -r 's|(PATH.*)"$|\1:'"$HOME"'/apps/bin:'"$HOME"'/.local/bin"|' /etc/
 
 ## 2. Install packages
 
-```sh
-# Ubuntu
-sudo apt update
-sudo apt install -y atool bat crun fzf git htop podman ripgrep s-tui tmux tree vim w3m xclip zsh
-ln -s /usr/bin/batcat ~/apps/bin/bat
+### General packages list
 
-# Arch
-# TODO
+```sh
+atool bat crun fzf git htop podman ripgrep s-tui tmux tree vim w3m wget xclip zsh
+```
+
+### Ubuntu
+
+```sh
+sudo apt update
+sudo apt install -y <packages list>
+ln -s /usr/bin/batcat ~/apps/bin/bat
+```
+
+### Arch
+
+```sh
+sudo pacman -Syu
+sudo pacman -S --noconfirm <packages list>
 ```
 
 ## 3. Install and configure `nvim` ([IAmKapuze/dotfiles.nvim](https://github.com/IAmKapuze/dotfiles.nvim))
 
+### Ubuntu
+
 ```sh
-wget -P ~/apps https://github.com/neovim/neovim/releases/latest/download/nvim.appimage
+wget -P ~/apps https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.appimage
 chmod 755 ~/apps/nvim.appimage
 ln -s ~/apps/nvim.appimage ~/apps/bin/nvim
+```
+
+### Arch
+
+```sh
+sudo pacman -S --noconfirm neovim
+```
+
+### General
+
+```sh
 git clone https://github.com/IAmKapuze/dotfiles.nvim ~/.config/nvim
 ```
 
 ## 4. Install and configure `vifm` [IAmKapuze/dotfiles.vifm](https://github.com/IAmKapuze/dotfiles.vifm)
 
+### Ubuntu
+
 ```sh
-wget -P ~/apps https://github.com/vifm/vifm/releases/download/v0.13/vifm-v0.13-x86_64.AppImage
+wget -P ~/apps https://github.com/vifm/vifm/releases/latest/download/vifm-v0.14.3-x86_64.AppImage
 wget -P ~/apps/bin https://raw.githubusercontent.com/vifm/vifm/refs/heads/master/src/vifm-pause
 wget -P ~/apps/bin https://raw.githubusercontent.com/vifm/vifm/refs/heads/master/data/vifm-media
 chmod 755 ~/apps/vifm-v0.13-x86_64.AppImage ~/apps/bin/vifm-pause ~/apps/bin/vifm-media
 ln -s ~/apps/vifm-v0.13-x86_64.AppImage ~/apps/bin/vifm
+```
+
+### Arch
+
+```sh
+sudo pacman -S --noconfirm vifm
+```
+
+### General
+
+```sh
 wget -P ~/.config/vifm https://raw.githubusercontent.com/rockyzhang24/dotfiles/master/.config/vifm/icons
 wget -O - https://raw.githubusercontent.com/IAmKapuze/dotfiles.vifm/main/vifmrc.append >> ~/.config/vifm/vifmrc
 ```
 
 ## 5. Configure `zsh`
+
+### Ubuntu/Arch
 
 ```sh
 # Installing Oh My Zsh
@@ -59,7 +98,17 @@ sed -i -r 's/^(ZSH_THEME).*$/\1="powerlevel10k\/powerlevel10k"/' ~/.zshrc
 git clone https://github.com/zsh-users/zsh-syntax-highlighting.git ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting
 git clone https://github.com/zsh-users/zsh-autosuggestions ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-autosuggestions
 sed -i -r 's/^(plugins=\(.*)\)$/\1 zsh-autosuggestions zsh-syntax-highlighting fzf\)/' ~/.zshrc
+```
 
+### Manjaro
+
+```sh
+echo "source <(fzf --zsh)" >> ~/.zshrc
+```
+
+### General
+
+```sh
 # General configure
 sed -i 's/.*\(DISABLE_AUTO_TITLE="true"\)/\1/' ~/.zshrc
 echo >> ~/.zshrc
@@ -112,20 +161,27 @@ EOF
 ```
 
 ## 8. Add custom display resolution (1280x800@90) on wayland
+
 ```sh
 mkcd ~/edid
+
 # Get edid for current display adapter port (e.g. card1, DP-3)
 /sys/class/drm/card1-DP-3/edid > card1-DP-3_edid.bin
+
 # Get Custom Resolution Utility (CRU) and add new mode (Timing: Exact) (https://customresolutionutility.net/)
 wget https://customresolutionutility.net/wp-content/uploads/cru-1.5.3.zip
+
 # Move edited edid to firmware dir
 mkdir /usr/lib/firmware/edid
 cp card1-DP-3_edid_edited.bin /usr/lib/firmware/edid/
+
 # Add edid line to cmdline (https://wiki.archlinux.org/title/Kernel_mode_setting#Forcing_modes_and_EDID)
 sed -i -r 's/^(GRUB_CMDLINE_LINUX=".*)"$/\1 drm.edid_firmware=DP-3:edid\/card1-DP-3_edid_edited.bin"/' /etc/default/grub
 update-grub
+
 # Add edid to load on start (https://wiki.archlinux.org/title/Kernel_mode_setting#mkinitcpio)
 sed -i -r 's/^(FILES=\(.*)\)$/\1\/usr\/lib\/firmware\/edid\/card1-DP-3_edid_edited.bin)/' /etc/mkinitcpio.conf
+
 # (https://wiki.archlinux.org/title/Mkinitcpio#Image_creation_and_activation)
 mkinitcpio -P
 ```
